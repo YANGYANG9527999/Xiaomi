@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>多Agent协作开发辅助平台 | Claude Code + Gemini</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            gemini: '#4285F4',
+            claude: '#7C3AED',
+            darkBg: '#0F172A',
+            cardBg: '#1E293B'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-darkBg text-gray-100 min-h-screen">
+  <header class="border-b border-gray-700 px-6 py-4">
+    <div class="container mx-auto flex justify-between items-center">
+      <div class="flex items-center gap-3">
+        <i class="fa fa-cubes text-2xl text-blue-400"></i>
+        <h1 class="text-xl font-bold">多Agent协作开发辅助平台</h1>
+      </div>
+      <div class="flex gap-4 text-sm">
+        <span class="px-3 py-1 rounded bg-gemini/20 text-gemini">Gemini 分析引擎</span>
+        <span class="px-3 py-1 rounded bg-claude/20 text-claude">Claude Code 执行引擎</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container mx-auto p-6 grid lg:grid-cols-3 gap-6 mt-4">
+    <div class="lg:col-span-1">
+      <div class="bg-cardBg rounded-xl p-5 h-full">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <i class="fa fa-code text-green-400"></i>项目代码录入
+        </h2>
+        <textarea id="codeInput" class="w-full h-80 bg-gray-800 rounded-lg p-3 text-sm resize-none border border-gray-600 focus:border-blue-500 outline-none" placeholder="粘贴待检测优化的代码...">function calcTotal(list) {
+  let sum = 0;
+  for(var i=0;i<list.length;i++){
+    sum += list[i];
+  }
+  return sum;
+}</textarea>
+        <button id="runTask" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-medium transition">
+          <i class="fa fa-play mr-2"></i>启动多Agent协同处理
+        </button>
+      </div>
+    </div>
+
+    <div class="lg:col-span-1">
+      <div class="bg-cardBg rounded-xl p-5 h-full">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <i class="fa fa-refresh text-yellow-400"></i>Agent协作流程
+        </h2>
+        <div class="space-y-4" id="agentFlow">
+          <div class="agent-item p-4 rounded-lg border border-gray-600">
+            <div class="flex justify-between items-center">
+              <span class="font-medium">Agent1 代码质量审计</span>
+              <span class="text-xs text-gray-400">Gemini 驱动</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+              <div class="audit-progress h-2 rounded-full bg-gemini" style="width:0%"></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2 audit-text">等待任务触发...</p>
+          </div>
+
+          <div class="agent-item p-4 rounded-lg border border-gray-600">
+            <div class="flex justify-between items-center">
+              <span class="font-medium">Agent2 智能代码重构</span>
+              <span class="text-xs text-gray-400">Claude Code 驱动</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+              <div class="refactor-progress h-2 rounded-full bg-claude" style="width:0%"></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2 refactor-text">等待上游任务完成</p>
+          </div>
+
+          <div class="agent-item p-4 rounded-lg border border-gray-600">
+            <div class="flex justify-between items-center">
+              <span class="font-medium">Agent3 文档同步更新</span>
+              <span class="text-xs text-gray-400">联合调度</span>
+            </div>
+            <div class="w-full bg-gray-700 rounded-full h-2 mt-2">
+              <div class="doc-progress h-2 rounded-full bg-green-500" style="width:0%"></div>
+            </div>
+            <p class="text-xs text-gray-400 mt-2 doc-text">等待重构完成</p>
+          </div>
+        </div>
+
+        <div class="mt-6 p-4 bg-gray-800 rounded-lg">
+          <h3 class="text-sm font-medium mb-2"><i class="fa fa-tachometer mr-1"></i>Token消耗统计</h3>
+          <div class="flex justify-between text-sm">
+            <span>已消耗:<span id="tokenUsed" class="text-orange-400">0</span></span>
+            <span>本次预估:<span id="tokenEst" class="text-cyan-400">0</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-1">
+      <div class="bg-cardBg rounded-xl p-5 h-full">
+        <h2 class="text-lg font-semibold mb-4 flex items-center gap-2">
+          <i class="fa fa-file-text text-pink-400"></i>处理结果报告
+        </h2>
+        <div id="resultBox" class="w-full h-96 bg-gray-800 rounded-lg p-3 text-sm overflow-auto border border-gray-600">
+          <p class="text-gray-500">任务未启动，处理结果将展示在此处</p>
+        </div>
+        <div class="flex gap-3 mt-4">
+          <button class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg text-sm">
+            <i class="fa fa-download mr-1"></i>导出报告
+          </button>
+          <button class="flex-1 bg-gray-700 hover:bg-gray-600 py-2 rounded-lg text-sm">
+            <i class="fa fa-copy mr-1"></i>复制优化代码
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="container mx-auto mt-8 pb-6 text-center text-gray-500 text-sm">
+    <p>基于 Claude Code + Gemini 多Agent协作开发辅助平台 Demo | 小米百亿Token计划项目演示</p>
+  </footer>
+
+  <script>
+    const runBtn = document.getElementById('runTask');
+    const codeInput = document.getElementById('codeInput');
+    const resultBox = document.getElementById('resultBox');
+    const tokenUsed = document.getElementById('tokenUsed');
+    const tokenEst = document.getElementById('tokenEst');
+
+    const auditPro = document.querySelector('.audit-progress');
+    const refactorPro = document.querySelector('.refactor-progress');
+    const docPro = document.querySelector('.doc-progress');
+
+    const auditTxt = document.querySelector('.audit-text');
+    const refactorTxt = document.querySelector('.refactor-text');
+    const docTxt = document.querySelector('.doc-text');
+
+    runBtn.addEventListener('click', async () => {
+      runBtn.disabled = true;
+      runBtn.innerText = '任务执行中...';
+      resultBox.innerHTML = '<p class="text-blue-400">开始调度多Agent协同工作...</p>';
+      
+      let token = 0;
+      tokenEst.innerText = Math.floor(Math.random() * 2000 + 800);
+
+      auditTxt.innerText = 'Gemini 扫描代码缺陷中...';
+      for(let i=0;i<=100;i+=2){
+        auditPro.style.width = i+'%';
+        await sleep(30);
+      }
+      auditTxt.innerText = '审计完成：发现变量规范、循环写法2处问题';
+      token += 620;
+      tokenUsed.innerText = token;
+      resultBox.innerHTML += '<p class="text-yellow-300">[Agent1审计] 检测出代码不规范、冗余写法问题</p>';
+
+      refactorTxt.innerText = 'Claude Code 执行代码优化重构';
+      await sleep(400);
+      for(let i=0;i<=100;i+=2){
+        refactorPro.style.width = i+'%';
+        await sleep(30);
+      }
+      refactorTxt.innerText = '代码重构完成，逻辑校验通过';
+      token += 850;
+      tokenUsed.innerText = token;
+      resultBox.innerHTML += '<p class="text-purple-300">[Agent2重构] 优化语法写法，统一编码规范</p>';
+
+      docTxt.innerText = '自动同步更新项目注释与说明文档';
+      await sleep(400);
+      for(let i=0;i<=100;i+=2){
+        docPro.style.width = i+'%';
+        await sleep(30);
+      }
+      docTxt.innerText = '全流程任务处理完毕';
+      token += 320;
+      tokenUsed.innerText = token;
+
+      resultBox.innerHTML += `
+        <hr class="my-3 border-gray-600">
+        <p class="text-green-400 font-medium">✅ 多Agent协同处理完成</p>
+        <pre class="mt-2 text-gray-200 whitespace-pre-wrap">
+/**
+ * 优化后求和计算函数
+ * 自动文档同步更新
+ */
+function calcTotal(numList) {
+  return numList.reduce((prev, curr) => prev + curr, 0);
+}
+        </pre>
+        <p class="mt-2 text-gray-300">优化总结：简化循环逻辑、修正变量命名、提升代码可读性与执行效率</p>
+      `;
+
+      runBtn.disabled = false;
+      runBtn.innerText = '启动多Agent协同处理';
+    });
+
+    function sleep(ms){
+      return new Promise(resolve=>setTimeout(resolve,ms));
+    }
+  </script>
+</body>
+</html>
